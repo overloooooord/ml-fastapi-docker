@@ -9,8 +9,8 @@ MODEL_PATH = Path(__file__).resolve().parent / "model.joblib"
 
 app = FastAPI(
     title="QALQAN Guard Fraud Risk API",
-    description="ML inference service predicting financial transaction fraud risk (Practical Task 6).",
-    version="1.0.0",
+    description="ML inference service predicting financial transaction fraud on real PaySim telemetry (Practical Task 6).",
+    version="1.1.0",
 )
 
 _ARTIFACT = None
@@ -27,14 +27,14 @@ def get_artifact() -> dict:
 
 
 class TransactionFeatures(BaseModel):
-    amount_kzt: float = Field(..., gt=0, example=245000.0, description="Transaction amount in KZT")
-    velocity_1h: int = Field(..., ge=0, example=5, description="Outgoing transactions in past 1h")
-    failed_auth_24h: int = Field(..., ge=0, example=3, description="Failed login/OTP checks in past 24h")
-    device_trust_score: float = Field(..., ge=0.0, le=1.0, example=0.22, description="Device trust [0..1]")
-    account_age_days: int = Field(..., ge=0, example=14, description="Account age in days")
-    is_foreign_ip: int = Field(..., ge=0, le=1, example=1, description="1 if foreign IP")
-    is_night_tx: int = Field(..., ge=0, le=1, example=1, description="1 if 00:00..06:00 local time")
-    merchant_risk_index: float = Field(..., ge=0.0, le=1.0, example=0.81, description="Merchant risk [0..1]")
+    step: int = Field(..., ge=1, json_schema_extra={"example": 185}, description="Simulation step hour")
+    is_transfer: int = Field(..., ge=0, le=1, json_schema_extra={"example": 1}, description="1 if TRANSFER")
+    is_cash_out: int = Field(..., ge=0, le=1, json_schema_extra={"example": 0}, description="1 if CASH_OUT")
+    amount: float = Field(..., ge=0.0, json_schema_extra={"example": 245000.0}, description="Transaction amount")
+    oldbalanceOrg: float = Field(..., ge=0.0, json_schema_extra={"example": 245000.0}, description="Origin initial balance")
+    newbalanceOrig: float = Field(..., ge=0.0, json_schema_extra={"example": 0.0}, description="Origin final balance")
+    oldbalanceDest: float = Field(..., ge=0.0, json_schema_extra={"example": 0.0}, description="Destination initial balance")
+    newbalanceDest: float = Field(..., ge=0.0, json_schema_extra={"example": 0.0}, description="Destination final balance")
 
 
 @app.get("/")

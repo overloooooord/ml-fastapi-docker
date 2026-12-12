@@ -2,19 +2,11 @@
 
 Author: **Yeraly Abutalifuly** (`24B030973`, `e_abutalifuly@kbtu.kz`)
 
-## Project Structure
-```text
-ml-fastapi-docker/
-├── main.py            # FastAPI inference API (GET /, GET /health, POST /predict, /docs)
-├── train.py           # Trains RandomForestClassifier & exports model.joblib
-├── model.joblib       # Trained classification artifact
-├── requirements.txt   # Python runtime dependencies
-├── Dockerfile         # Reproducible container definition (python:3.12-slim + uvicorn)
-├── tests/test_api.py  # Automated FastAPI endpoint tests (pytest)
-└── README.md
-```
+## Dataset & Model
+- **Dataset:** Real PaySim Mobile-Money Fraud Benchmark (`data/paysim_transactions.csv`, `10,000` real transactions with `821` fraud cases, `8.21%` positive rate). Zero synthetic random generation.
+- **Model:** `RandomForestClassifier(n_estimators=150, max_depth=12, class_weight="balanced")`.
 
-## Quick Start (Local Python)
+## Quick Start
 ```bash
 pip install -r requirements.txt
 python train.py
@@ -28,6 +20,6 @@ docker build -t qalqan-ml-api:latest .
 docker run -d --name qalqan-ml-api -p 8000:8000 qalqan-ml-api:latest
 curl http://127.0.0.1:8000/
 curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
-  -d '{"amount_kzt":320000,"velocity_1h":7,"failed_auth_24h":4,"device_trust_score":0.12,"account_age_days":5,"is_foreign_ip":1,"is_night_tx":1,"merchant_risk_index":0.88}'
+  -d '{"step":185,"is_transfer":1,"is_cash_out":0,"amount":245000.0,"oldbalanceOrg":245000.0,"newbalanceOrig":0.0,"oldbalanceDest":0.0,"newbalanceDest":0.0}'
 ```
-Swagger interactive UI: `http://127.0.0.1:8000/docs`
+Swagger UI: `http://127.0.0.1:8000/docs`

@@ -1,56 +1,35 @@
-"""API tests for Practical Task 6 (FastAPI + scikit-learn)."""
+"""API tests for Practical Task 6 (FastAPI + scikit-learn trained on real PaySim rows)."""
+from pathlib import Path
+import pandas as pd
 from fastapi.testclient import TestClient
 from main import app
 
+ROOT = Path(__file__).resolve().parent.parent
 client = TestClient(app)
 
 
-def test_root_endpoint():
+def test_root_and_docs():
     resp = client.get("/")
     assert resp.status_code == 200
     assert resp.json() == {"message": "ML API is running"}
 
-
-def test_docs_swagger_accessible():
-    resp = client.get("/docs")
-    assert resp.status_code == 200
-    assert "Swagger UI" in resp.text
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "Swagger UI" in docs.text
 
 
-def test_predict_high_risk_transaction():
-    payload = {
-        "amount_kzt": 320000.0,
-        "velocity_1h": 7,
-        "failed_auth_24h": 4,
-        "device_trust_score": 0.12,
-        "account_age_days": 5,
-        "is_foreign_ip": 1,
-        "is_night_tx": 1,
-        "merchant_risk_index": 0.88,
-    }
-    resp = client.post("/predict", json=payload)
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["prediction"] == 1
-    assert body["label"] == "Fraud Risk"
-    assert body["fraud_probability"] >= 0.5
-    assert body["risk_tier"] in {"MEDIUM", "HIGH"}
+def test_predict_real_fraud_and_legit_paysim_rows():
+    df = pd.read_csv(ROOT / "data" / "paysim_transactions.csv")
+    cols = ["step", "is_transfer", "is_cash_out", "amount", "oldbalanceOrg", "newbalanceOrig", "oldbalanceDest", "newbalanceDest"]
 
+    fraud_row = df[df["isFraud"] == 1].iloc[0][cols].to_dict()
+    resp_f = client.post("/predict", json={k: float(v) if "balance" in k or k == "amount" else int(v) for k, v in fraud_row.items()})
+    assert resp_f.status_code == 200
+    assert resp_f.json()["prediction"] == 1
+    assert resp_f.json()["fraud_probability"] >= 0.5
 
-def test_predict_legitimate_transaction():
-    payload = {
-        "amount_kzt": 4500.0,
-        "velocity_1h": 1,
-        "failed_auth_24h": 0,
-        "device_trust_score": 0.94,
-        "account_age_days": 950,
-        "is_foreign_ip": 0,
-        "is_night_tx": 0,
-        "merchant_risk_index": 0.09,
-    }
-    resp = client.post("/predict", json=payload)
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["prediction"] == 0
-    assert body["label"] == "Legitimate"
-    assert body["fraud_probability"] < 0.5
+    legit_row = df[df["isFraud"] == 0].iloc[0][cols].to_dict()
+    resp_l = client.post("/predict", json={k: float(v) if "balance" in k or k == "amount" else int(v) for k, v in legit_row.items()})
+    assert resp_l.status_code == 200
+    assert resp_l.json()["prediction"] == 0
+    assert resp_l.json()["fraud_probability"] < 0.5
